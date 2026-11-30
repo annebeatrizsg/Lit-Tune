@@ -168,7 +168,7 @@
                 </article>
 
                 <article class="cartao-plataforma">
-                    <i data-lucide="youtube"></i>
+                    <i data-lucide="play"></i>
                     <div>
                         <h3>YouTube</h3>
                         <p>Encontre músicas e vídeos.</p>
@@ -179,6 +179,39 @@
         </section>
 
     </main>
+
+    <dialog
+        id="dialogo-musica"
+        class="dialogo-musica"
+        aria-labelledby="titulo-dialogo-musica"
+        aria-describedby="descricao-dialogo-musica"
+    >
+        <div class="conteudo-dialogo-musica">
+            <header class="cabecalho-dialogo-musica">
+                <div>
+                    <span class="etiqueta-dialogo-musica">ESPAÇO MUSICAL</span>
+                    <h2 id="titulo-dialogo-musica"></h2>
+                    <p id="descricao-dialogo-musica"></p>
+                </div>
+                <button
+                    type="button"
+                    class="fechar-dialogo-musica"
+                    aria-label="Fechar janela"
+                >
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+            <div id="corpo-dialogo-musica"></div>
+        </div>
+    </dialog>
+
+    <p
+        id="notificacao-musica"
+        class="notificacao-musica"
+        role="status"
+        aria-live="polite"
+        hidden
+    ></p>
 
     <script src="musica.js"></script>
 

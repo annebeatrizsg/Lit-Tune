@@ -127,8 +127,8 @@ function App() {
         if (cancelled) return
 
         document.title = parsed.title || 'LitTune'
-        document.body.className = parsed.body.className
 
+        const stylesheetLoads = []
         for (const stylesheet of stylesheets) {
           const href = stylesheet.getAttribute('href')
           if (!href || href.startsWith('http')) continue
@@ -137,10 +137,22 @@ function App() {
           link.rel = 'stylesheet'
           link.href = `/legacy/${href}`
           link.dataset.legacyStylesheet = 'true'
+          stylesheetLoads.push(
+            new Promise((resolve, reject) => {
+              link.onload = resolve
+              link.onerror = () => {
+                reject(new Error(`Não foi possível carregar o estilo ${href}`))
+              }
+            }),
+          )
           document.head.appendChild(link)
           stylesheetLinks.push(link)
         }
 
+        await Promise.all(stylesheetLoads)
+        if (cancelled) return
+
+        document.body.className = parsed.body.className
         setPage({ markup: parsed.body.innerHTML, scripts })
       } catch (loadError) {
         if (!cancelled) {

@@ -19,10 +19,12 @@
     --texto: #38271F;
     --texto-secundario: #796C63;
     --borda: #E8DED4;
+    --fonte-interface: "DM Sans", Arial, Helvetica, sans-serif;
+    --fonte-editorial: "Lora", Georgia, serif;
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--fonte-interface);
     background-color: var(--fundo);
     color: var(--texto);
     transition: background-color 0.3s, color 0.3s;
@@ -394,7 +396,7 @@ main {
 }
 
 .capa h3 {
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial);
     font-size: 21px;
     max-width: 180px;
 }
@@ -748,10 +750,12 @@ main {
         order: 3;
         width: 100%;
         justify-content: space-around;
-        gap: 8px;
+        gap: 4px;
     }
 
     .nav-link {
+        min-width: 44px;
+        min-height: 44px;
         padding: 8px;
     }
 
@@ -889,7 +893,7 @@ main {
 }
 
 .informacoes-leitura h1 {
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial);
     font-size: 32px;
     margin-bottom: 12px;
     color: var(--texto);
@@ -918,7 +922,7 @@ main {
 }
 
 .dedicatoria h2 {
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial);
     margin-bottom: 12px;
     color: var(--texto);
 }
@@ -942,7 +946,7 @@ main {
 }
 
 .capitulo h2 {
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial);
     font-size: 27px;
     margin: 10px 0 25px;
     color: var(--texto);
@@ -950,7 +954,7 @@ main {
 
 .texto-historia {
     color: var(--texto);
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial);
     font-size: 18px;
     line-height: 2;
     white-space: pre-line;

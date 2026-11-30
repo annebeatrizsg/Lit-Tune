@@ -546,7 +546,7 @@
     padding: 25px;
     text-align: center;
     color: #FFFFFF;
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 21px;
     font-weight: bold;
     letter-spacing: 1px;

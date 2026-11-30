@@ -59,7 +59,7 @@
 .informacoes-perfil h1 {
     margin: 8px 0;
     color: var(--texto);
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 32px;
 }
 
@@ -182,7 +182,7 @@
 .titulo-perfil h2 {
     margin: 7px 0 0;
     color: var(--texto);
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 27px;
 }
 
@@ -286,7 +286,7 @@
 .topo-modal-perfil h2 {
     margin: 0;
     color: var(--texto);
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 23px;
 }
 
@@ -324,7 +324,7 @@
     border-radius: 8px;
     outline: none;
     color: var(--texto);
-    font-family: Arial, sans-serif;
+    font-family: var(--fonte-interface, Arial, sans-serif);
     font-size: 13px;
 }
 

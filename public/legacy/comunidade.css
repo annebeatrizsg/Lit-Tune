@@ -25,7 +25,7 @@
 .introducao-comunidade h1 {
     max-width: 700px;
     color: var(--texto);
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: clamp(30px, 4vw, 43px);
     line-height: 1.2;
     margin-bottom: 15px;
@@ -170,7 +170,7 @@
 
 .titulo-feed h2 {
     color: var(--texto);
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 27px;
     margin-top: 7px;
 }

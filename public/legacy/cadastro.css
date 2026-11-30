@@ -8,7 +8,7 @@
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--fonte-interface, Arial, Helvetica, sans-serif);
     background-color: var(--fundo, #FFFFFF);
     color: var(--texto, #38271F);
 }
@@ -61,7 +61,7 @@ body {
 .logo-autenticacao {
     color: #FFFFFF;
     text-decoration: none;
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 32px;
     font-weight: bold;
     position: relative;
@@ -89,7 +89,7 @@ body {
 }
 
 .texto-apresentacao h1 {
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: clamp(36px, 4vw, 53px);
     line-height: 1.2;
     font-weight: normal;
@@ -167,7 +167,7 @@ body {
 }
 
 .cabecalho-formulario h2 {
-    font-family: Georgia, serif;
+    font-family: var(--fonte-editorial, Georgia, serif);
     font-size: 35px;
     font-weight: normal;
     margin: 12px 0;

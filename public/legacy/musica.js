@@ -15,6 +15,168 @@ let youtubeAtivo = false;
 let youtubePausado = false;
 let spotifyAtivo = false;
 
+const dialogoMusica = document.getElementById("dialogo-musica");
+const tituloDialogoMusica = document.getElementById("titulo-dialogo-musica");
+const descricaoDialogoMusica = document.getElementById("descricao-dialogo-musica");
+const corpoDialogoMusica = document.getElementById("corpo-dialogo-musica");
+const notificacaoMusica = document.getElementById("notificacao-musica");
+let temporizadorNotificacao;
+
+function abrirDialogoMusica(titulo, descricao, conteudo) {
+    tituloDialogoMusica.textContent = titulo;
+    descricaoDialogoMusica.textContent = descricao;
+    descricaoDialogoMusica.hidden = !descricao;
+    corpoDialogoMusica.replaceChildren(conteudo);
+
+    if (!dialogoMusica.open) {
+        dialogoMusica.showModal();
+    }
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    corpoDialogoMusica
+        .querySelector("input, textarea, button")
+        ?.focus();
+}
+
+function fecharDialogoMusica() {
+    if (dialogoMusica.open) {
+        dialogoMusica.close();
+    }
+}
+
+function mostrarNotificacaoMusica(mensagem, tipo = "sucesso") {
+    window.clearTimeout(temporizadorNotificacao);
+    notificacaoMusica.textContent = mensagem;
+    notificacaoMusica.dataset.tipo = tipo;
+    notificacaoMusica.hidden = false;
+
+    temporizadorNotificacao = window.setTimeout(() => {
+        notificacaoMusica.hidden = true;
+    }, 4000);
+}
+
+function criarCampoDialogo({
+    nome,
+    rotulo,
+    placeholder,
+    tipo = "text",
+    multiline = false,
+    maxLength,
+    required = false
+}) {
+    const campo = document.createElement("label");
+    campo.className = "campo-dialogo-musica";
+
+    const texto = document.createElement("span");
+    texto.textContent = rotulo;
+
+    const entrada = document.createElement(multiline ? "textarea" : "input");
+    if (!multiline) {
+        entrada.type = tipo;
+    }
+    entrada.name = nome;
+    entrada.placeholder = placeholder;
+    entrada.autocomplete = "off";
+    if (required) {
+        entrada.setAttribute("aria-required", "true");
+    }
+    if (maxLength) {
+        entrada.maxLength = maxLength;
+    }
+
+    campo.append(texto, entrada);
+    return { campo, entrada };
+}
+
+function criarFormularioDialogo(campos, textoAcao, aoEnviar) {
+    const formulario = document.createElement("form");
+    formulario.className = "formulario-dialogo-musica";
+    formulario.noValidate = true;
+
+    const entradas = {};
+    campos.forEach(configuracao => {
+        const { campo, entrada } = criarCampoDialogo(configuracao);
+        entradas[configuracao.nome] = entrada;
+        formulario.appendChild(campo);
+    });
+
+    const mensagemErro = document.createElement("p");
+    mensagemErro.className = "erro-formulario-dialogo";
+    mensagemErro.setAttribute("role", "alert");
+    mensagemErro.tabIndex = -1;
+    mensagemErro.hidden = true;
+    formulario.appendChild(mensagemErro);
+
+    const acoes = document.createElement("div");
+    acoes.className = "acoes-formulario-dialogo";
+
+    const cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.className = "botao-dialogo-secundario";
+    cancelar.textContent = "Cancelar";
+    cancelar.addEventListener("click", fecharDialogoMusica);
+
+    const enviar = document.createElement("button");
+    enviar.type = "submit";
+    enviar.className = "botao-dialogo-principal";
+    enviar.textContent = textoAcao;
+
+    acoes.append(cancelar, enviar);
+    formulario.appendChild(acoes);
+
+    formulario.addEventListener("submit", evento => {
+        evento.preventDefault();
+        mensagemErro.hidden = true;
+
+        const valores = Object.fromEntries(
+            Object.entries(entradas).map(([nome, entrada]) => [
+                nome,
+                entrada.value.trim()
+            ])
+        );
+        const erro = aoEnviar(valores);
+
+        if (erro) {
+            mensagemErro.textContent = erro;
+            mensagemErro.hidden = false;
+            mensagemErro.focus();
+        }
+    });
+
+    return formulario;
+}
+
+function criarOpcaoDialogo(icone, titulo, descricao, aoSelecionar, desabilitada = false) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "opcao-dialogo-musica";
+    botao.disabled = desabilitada;
+    botao.innerHTML = `
+        <span class="icone-opcao-dialogo"><i data-lucide="${icone}"></i></span>
+        <span class="texto-opcao-dialogo">
+            <strong></strong>
+            <small></small>
+        </span>
+        <i data-lucide="chevron-right" class="seta-opcao-dialogo"></i>
+    `;
+    botao.querySelector("strong").textContent = titulo;
+    botao.querySelector("small").textContent = descricao;
+    botao.addEventListener("click", aoSelecionar);
+    return botao;
+}
+
+dialogoMusica.querySelector(".fechar-dialogo-musica")
+    .addEventListener("click", fecharDialogoMusica);
+
+dialogoMusica.addEventListener("click", evento => {
+    if (evento.target === dialogoMusica) {
+        fecharDialogoMusica();
+    }
+});
+
 /* ===== MODO CLARO E ESCURO ===== */
 
 function atualizarTema() {
@@ -133,30 +295,59 @@ function mostrarPlaylists() {
 
 /* ===== CRIAR PLAYLIST ===== */
 
+function abrirFormularioPlaylist() {
+    const formulario = criarFormularioDialogo(
+        [
+            {
+                nome: "nome",
+                rotulo: "Nome da playlist",
+                placeholder: "Ex.: Leituras tranquilas",
+                required: true,
+                maxLength: 60
+            },
+            {
+                nome: "descricao",
+                rotulo: "Descrição",
+                placeholder: "Conte um pouco sobre essa seleção",
+                multiline: true,
+                maxLength: 180
+            }
+        ],
+        "Criar playlist",
+        valores => {
+            if (!valores.nome) {
+                return "Dê um nome para sua playlist.";
+            }
+
+            playlists.push({
+                id: Date.now(),
+                nome: valores.nome,
+                descricao: valores.descricao || "Minha playlist",
+                musicas: []
+            });
+
+            salvarPlaylists();
+            mostrarPlaylists();
+            fecharDialogoMusica();
+            mostrarNotificacaoMusica(
+                "Playlist criada. Abra o cartão para adicionar músicas."
+            );
+            return "";
+        }
+    );
+
+    abrirDialogoMusica(
+        "Criar uma playlist",
+        "Dê um nome à sua seleção e personalize-a com uma descrição.",
+        formulario
+    );
+    formulario.querySelector("input").focus();
+}
+
 const botaoCriar = document.querySelector(".botao-criar-playlist");
 
 if (botaoCriar) {
-    botaoCriar.addEventListener("click", function () {
-        const nome = prompt("Qual será o nome da sua playlist?");
-
-        if (!nome || !nome.trim()) return;
-
-        const descricao = prompt("Escreva uma pequena descrição:");
-
-        const novaPlaylist = {
-            id: Date.now(),
-            nome: nome.trim(),
-            descricao: descricao ? descricao.trim() : "Minha playlist",
-            musicas: []
-        };
-
-        playlists.push(novaPlaylist);
-
-        salvarPlaylists();
-        mostrarPlaylists();
-
-        alert("Sua playlist foi criada com sucesso! 🤎");
-    });
+    botaoCriar.addEventListener("click", abrirFormularioPlaylist);
 }
 
 /* ===== ABRIR PLAYLIST ===== */
@@ -168,26 +359,37 @@ function abrirPlaylist(id) {
 
     if (!playlistAtual) return;
 
-    const escolha = prompt(
-        `Playlist: ${playlistAtual.nome}\n\n` +
-        `Músicas: ${playlistAtual.musicas.length}\n\n` +
-        "Digite:\n" +
-        "1 - Adicionar música\n" +
-        "2 - Reproduzir playlist\n" +
-        "3 - Ver músicas"
+    const acoes = document.createElement("div");
+    acoes.className = "opcoes-lista-dialogo";
+    acoes.append(
+        criarOpcaoDialogo(
+            "circle-plus",
+            "Adicionar música",
+            "Escolha YouTube, Spotify ou um link de áudio.",
+            adicionarMusica
+        ),
+        criarOpcaoDialogo(
+            "play",
+            "Reproduzir playlist",
+            "Comece a ouvir esta seleção.",
+            reproduzirPlaylist,
+            playlistAtual.musicas.length === 0
+        ),
+        criarOpcaoDialogo(
+            "list-music",
+            "Ver músicas",
+            `${playlistAtual.musicas.length} música(s) nesta playlist.`,
+            mostrarMusicas
+        )
     );
 
-    if (escolha === "1") {
-        adicionarMusica();
-    }
-
-    if (escolha === "2") {
-        reproduzirPlaylist();
-    }
-
-    if (escolha === "3") {
-        mostrarMusicas();
-    }
+    abrirDialogoMusica(
+        playlistAtual.nome,
+        playlistAtual.musicas.length
+            ? `${playlistAtual.musicas.length} música(s) na playlist.`
+            : "Sua playlist está pronta para receber músicas.",
+        acoes
+    );
 }
 
 /* ===== IDENTIFICAR LINKS DO YOUTUBE ===== */
@@ -275,73 +477,152 @@ function extrairSpotify(link) {
 
 /* ===== ADICIONAR MÚSICA ===== */
 
+function abrirFormularioMusica(tipo) {
+    if (!playlistAtual) return;
+
+    const fontes = {
+        youtube: {
+            nome: "YouTube",
+            descricao: "Cole o link de um vídeo ou faixa do YouTube.",
+            placeholder: "https://youtu.be/..."
+        },
+        spotify: {
+            nome: "Spotify",
+            descricao: "Cole o link de uma faixa, álbum ou playlist.",
+            placeholder: "https://open.spotify.com/track/..."
+        },
+        audio: {
+            nome: "Link de áudio",
+            descricao: "Cole um endereço HTTPS direto para um arquivo de áudio.",
+            placeholder: "https://exemplo.com/musica.mp3"
+        }
+    };
+    const fonte = fontes[tipo];
+    if (!fonte) return;
+
+    const formulario = criarFormularioDialogo(
+        [
+            {
+                nome: "nome",
+                rotulo: "Nome da música",
+                placeholder: "Ex.: Uma canção para ler",
+                required: true,
+                maxLength: 80
+            },
+            {
+                nome: "artista",
+                rotulo: "Artista (opcional)",
+                placeholder: "Nome do artista",
+                maxLength: 80
+            },
+            {
+                nome: "link",
+                rotulo: `Link do ${fonte.nome}`,
+                placeholder: fonte.placeholder,
+                tipo: "url",
+                required: true
+            }
+        ],
+        "Adicionar à playlist",
+        valores => {
+            if (!valores.nome) {
+                return "Informe o nome da música.";
+            }
+            if (!valores.link) {
+                return "Cole o link da música para continuar.";
+            }
+
+            const artista = valores.artista || "Artista desconhecido";
+            let novaMusica;
+
+            if (tipo === "youtube") {
+                const videoId = extrairIdYoutube(valores.link);
+                if (!videoId) {
+                    return "Esse link não parece ser de um vídeo válido do YouTube.";
+                }
+                novaMusica = {
+                    nome: valores.nome,
+                    artista,
+                    tipo,
+                    videoId
+                };
+            } else if (tipo === "spotify") {
+                const spotify = extrairSpotify(valores.link);
+                if (!spotify) {
+                    return "Esse link não parece ser uma faixa ou playlist válida do Spotify.";
+                }
+                novaMusica = {
+                    nome: valores.nome,
+                    artista,
+                    tipo,
+                    spotifyTipo: spotify.tipo,
+                    spotifyId: spotify.id
+                };
+            } else {
+                try {
+                    const endereco = new URL(valores.link);
+                    if (endereco.protocol !== "https:") {
+                        return "Use um link HTTPS para adicionar um arquivo de áudio.";
+                    }
+                    novaMusica = {
+                        nome: valores.nome,
+                        artista,
+                        tipo,
+                        arquivo: endereco.href
+                    };
+                } catch {
+                    return "Informe um endereço válido para o arquivo de áudio.";
+                }
+            }
+
+            playlistAtual.musicas.push(novaMusica);
+            salvarPlaylists();
+            mostrarPlaylists();
+            fecharDialogoMusica();
+            mostrarNotificacaoMusica("Música adicionada à playlist.");
+            return "";
+        }
+    );
+
+    abrirDialogoMusica(
+        `Adicionar pelo ${fonte.nome}`,
+        fonte.descricao,
+        formulario
+    );
+    formulario.querySelector("input").focus();
+}
+
 function adicionarMusica() {
     if (!playlistAtual) return;
 
-    const nome = prompt("Qual é o nome da música?");
-
-    if (!nome || !nome.trim()) return;
-
-    const artista = prompt("Quem é o artista?");
-
-    const link = prompt(
-        "Cole o link do YouTube, Spotify ou de um arquivo de áudio:"
+    const opcoes = document.createElement("div");
+    opcoes.className = "opcoes-lista-dialogo";
+    opcoes.append(
+        criarOpcaoDialogo(
+            "play",
+            "YouTube",
+            "Adicionar um vídeo ou faixa.",
+            () => abrirFormularioMusica("youtube")
+        ),
+        criarOpcaoDialogo(
+            "headphones",
+            "Spotify",
+            "Adicionar uma faixa ou playlist.",
+            () => abrirFormularioMusica("spotify")
+        ),
+        criarOpcaoDialogo(
+            "music-2",
+            "Link de áudio",
+            "Adicionar um arquivo de áudio por HTTPS.",
+            () => abrirFormularioMusica("audio")
+        )
     );
 
-    if (!link || !link.trim()) {
-        alert("Você precisa informar um endereço.");
-        return;
-    }
-
-    const youtubeId = extrairIdYoutube(link.trim());
-    const spotify = extrairSpotify(link.trim());
-
-    let novaMusica;
-
-    if (youtubeId) {
-        novaMusica = {
-            nome: nome.trim(),
-            artista: artista ? artista.trim() : "Artista desconhecido",
-            tipo: "youtube",
-            videoId: youtubeId
-        };
-
-    } else if (spotify) {
-        novaMusica = {
-            nome: nome.trim(),
-            artista: artista ? artista.trim() : "Artista desconhecido",
-            tipo: "spotify",
-            spotifyTipo: spotify.tipo,
-            spotifyId: spotify.id
-        };
-
-    } else {
-        try {
-            const endereco = new URL(link.trim());
-
-            if (!["http:", "https:"].includes(endereco.protocol)) {
-                throw new Error("Endereço inválido");
-            }
-
-            novaMusica = {
-                nome: nome.trim(),
-                artista: artista ? artista.trim() : "Artista desconhecido",
-                tipo: "audio",
-                arquivo: endereco.href
-            };
-
-        } catch {
-            alert("O endereço informado não é válido.");
-            return;
-        }
-    }
-
-    playlistAtual.musicas.push(novaMusica);
-
-    salvarPlaylists();
-    mostrarPlaylists();
-
-    alert("Música adicionada à playlist! 🎵");
+    abrirDialogoMusica(
+        "De onde vem sua música?",
+        "Escolha uma origem para adicionar uma faixa à playlist.",
+        opcoes
+    );
 }
 
 /* ===== MOSTRAR MÚSICAS ===== */
@@ -349,19 +630,67 @@ function adicionarMusica() {
 function mostrarMusicas() {
     if (!playlistAtual) return;
 
+    const conteudo = document.createElement("div");
     if (playlistAtual.musicas.length === 0) {
-        alert("Essa playlist ainda não tem músicas.");
-        return;
+        const vazio = document.createElement("p");
+        vazio.className = "estado-vazio-dialogo";
+        vazio.textContent = "Esta playlist ainda não tem músicas.";
+        conteudo.appendChild(vazio);
+    } else {
+        const lista = document.createElement("ul");
+        lista.className = "lista-musicas-dialogo";
+
+        playlistAtual.musicas.forEach((musica, indice) => {
+            const item = document.createElement("li");
+            const informacoes = document.createElement("div");
+            const nome = document.createElement("strong");
+            const artista = document.createElement("span");
+            const reproduzir = document.createElement("button");
+
+            informacoes.className = "informacoes-musica-dialogo";
+            nome.textContent = musica.nome;
+            artista.textContent = musica.artista;
+            informacoes.append(nome, artista);
+
+            reproduzir.type = "button";
+            reproduzir.className = "tocar-musica-dialogo";
+            reproduzir.setAttribute("aria-label", `Reproduzir ${musica.nome}`);
+            reproduzir.innerHTML = '<i data-lucide="play"></i>';
+            reproduzir.addEventListener("click", () => {
+                musicaAtual = indice;
+                fecharDialogoMusica();
+                tocarMusica();
+            });
+
+            item.append(informacoes, reproduzir);
+            lista.appendChild(item);
+        });
+
+        conteudo.appendChild(lista);
     }
 
-    const lista = playlistAtual.musicas
-        .map((musica, indice) =>
-            `${indice + 1} - ${musica.nome} (${musica.artista})`
-        )
-        .join("\n");
+    const acoes = document.createElement("div");
+    acoes.className = "acoes-lista-dialogo";
 
-    alert(
-        `Músicas de ${playlistAtual.nome}:\n\n${lista}`
+    const voltar = document.createElement("button");
+    voltar.type = "button";
+    voltar.className = "botao-dialogo-secundario";
+    voltar.textContent = "Voltar";
+    voltar.addEventListener("click", () => abrirPlaylist(playlistAtual.id));
+
+    const adicionar = document.createElement("button");
+    adicionar.type = "button";
+    adicionar.className = "botao-dialogo-principal";
+    adicionar.textContent = "Adicionar música";
+    adicionar.addEventListener("click", adicionarMusica);
+
+    acoes.append(voltar, adicionar);
+    conteudo.appendChild(acoes);
+
+    abrirDialogoMusica(
+        `Músicas de ${playlistAtual.nome}`,
+        `${playlistAtual.musicas.length} música(s) na playlist.`,
+        conteudo
     );
 }
 
@@ -480,10 +809,14 @@ function criarPlayer() {
 
 function reproduzirPlaylist() {
     if (!playlistAtual || playlistAtual.musicas.length === 0) {
-        alert("Adicione músicas à playlist antes de reproduzir.");
+        mostrarNotificacaoMusica(
+            "Adicione uma música à playlist antes de reproduzir.",
+            "informacao"
+        );
         return;
     }
 
+    fecharDialogoMusica();
     musicaAtual = 0;
     tocarMusica();
 }
@@ -600,9 +933,9 @@ function tocarMusica() {
     audio.play()
         .then(() => atualizarBotaoPlayer())
         .catch(() => {
-            alert(
-                "Não foi possível reproduzir esse áudio. " +
-                "Verifique o endereço e tente novamente."
+            mostrarNotificacaoMusica(
+                "Não foi possível reproduzir esse áudio. Verifique o link.",
+                "erro"
             );
 
             atualizarBotaoPlayer();
@@ -613,7 +946,10 @@ function tocarMusica() {
 
 function alternarReproducao() {
     if (spotifyAtivo) {
-        alert("Use os controles do próprio Spotify para reproduzir ou pausar.");
+        mostrarNotificacaoMusica(
+            "Use os controles do Spotify para reproduzir ou pausar.",
+            "informacao"
+        );
         return;
     }
 
@@ -646,7 +982,10 @@ function alternarReproducao() {
         if (playlistAtual && playlistAtual.musicas.length > 0) {
             tocarMusica();
         } else {
-            alert("Escolha uma playlist com músicas primeiro.");
+            mostrarNotificacaoMusica(
+                "Escolha uma playlist com músicas para começar.",
+                "informacao"
+            );
         }
 
         return;
@@ -656,7 +995,10 @@ function alternarReproducao() {
         audio.play()
             .then(() => atualizarBotaoPlayer())
             .catch(() => {
-                alert("Não foi possível reproduzir o áudio.");
+                mostrarNotificacaoMusica(
+                    "Não foi possível reproduzir o áudio.",
+                    "erro"
+                );
             });
     } else {
         audio.pause();
@@ -774,6 +1116,78 @@ audio.addEventListener("play", function () {
 
 /* ===== CONECTAR SPOTIFY E YOUTUBE ===== */
 
+function abrirFormularioPlataforma(nome, botao) {
+    const formulario = criarFormularioDialogo(
+        [
+            {
+                nome: "link",
+                rotulo: `Link da sua playlist ou perfil do ${nome}`,
+                placeholder: nome === "Spotify"
+                    ? "https://open.spotify.com/..."
+                    : "https://youtube.com/...",
+                tipo: "url",
+                required: true
+            }
+        ],
+        "Salvar conexão",
+        valores => {
+            if (!valores.link) {
+                return "Cole o link da sua playlist ou perfil.";
+            }
+
+            let url;
+            try {
+                url = new URL(valores.link);
+            } catch {
+                return "Confira o endereço e tente novamente.";
+            }
+
+            const host = url.hostname.toLowerCase();
+            const ehSpotify =
+                host === "spotify.com" ||
+                host.endsWith(".spotify.com") ||
+                host === "spotify.link";
+            const ehYoutube =
+                host === "youtube.com" ||
+                host.endsWith(".youtube.com") ||
+                host === "youtu.be";
+
+            if (
+                url.protocol !== "https:" ||
+                (nome === "Spotify" && !ehSpotify) ||
+                (nome === "YouTube" && !ehYoutube)
+            ) {
+                return `Informe um link HTTPS válido do ${nome}.`;
+            }
+
+            const plataformas = JSON.parse(
+                localStorage.getItem(chavePlataformas)
+            ) || {};
+            plataformas[nome] = url.href;
+            try {
+                localStorage.setItem(
+                    chavePlataformas,
+                    JSON.stringify(plataformas)
+                );
+            } catch {
+                return "Não foi possível salvar a conexão neste navegador.";
+            }
+
+            botao.textContent = "Abrir";
+            fecharDialogoMusica();
+            mostrarNotificacaoMusica(`${nome} conectado.`);
+            return "";
+        }
+    );
+
+    abrirDialogoMusica(
+        `Conectar ${nome}`,
+        `Salve um link do ${nome} para abrir suas músicas rapidamente.`,
+        formulario
+    );
+    formulario.querySelector("input").focus();
+}
+
 function carregarPlataformas() {
     const plataformas =
         JSON.parse(localStorage.getItem(chavePlataformas)) || {};
@@ -787,9 +1201,7 @@ function carregarPlataformas() {
         const nome = cartao.querySelector("h3").textContent;
         const endereco = plataformas[nome];
 
-        if (endereco) {
-            botao.textContent = "Abrir";
-        }
+        botao.textContent = endereco ? "Abrir" : "Conectar";
 
         botao.addEventListener("click", function () {
             const plataformasSalvas =
@@ -805,48 +1217,7 @@ function carregarPlataformas() {
                 return;
             }
 
-            const link = prompt(
-                `Cole o link da sua playlist ou perfil do ${nome}:`
-            );
-
-            if (!link) return;
-
-            try {
-                const url = new URL(link.trim());
-
-                const ehSpotify =
-                    url.hostname === "spotify.com" ||
-                    url.hostname.endsWith(".spotify.com");
-
-                const ehYoutube =
-                    url.hostname === "youtube.com" ||
-                    url.hostname.endsWith(".youtube.com") ||
-                    url.hostname === "youtu.be";
-
-                if (
-                    url.protocol !== "https:" ||
-                    (nome === "Spotify" && !ehSpotify) ||
-                    (nome === "YouTube" && !ehYoutube)
-                ) {
-                    throw new Error("Link inválido");
-                }
-
-                plataformasSalvas[nome] = url.href;
-
-                localStorage.setItem(
-                    chavePlataformas,
-                    JSON.stringify(plataformasSalvas)
-                );
-
-                botao.textContent = "Abrir";
-
-                alert(`${nome} conectado com sucesso! 🤎`);
-
-            } catch {
-                alert(
-                    "Esse link não parece ser válido para essa plataforma."
-                );
-            }
+            abrirFormularioPlataforma(nome, botao);
         });
     });
 }
@@ -858,13 +1229,17 @@ const botaoDestaque = document.querySelector(".botao-reproduzir");
 if (botaoDestaque) {
     botaoDestaque.addEventListener("click", function () {
         if (playlists.length === 0) {
-            alert("Crie uma playlist primeiro!");
+            abrirFormularioPlaylist();
             return;
         }
 
         playlistAtual = playlists[0];
 
-        reproduzirPlaylist();
+        if (playlistAtual.musicas.length > 0) {
+            reproduzirPlaylist();
+        } else {
+            abrirPlaylist(playlistAtual.id);
+        }
     });
 }
 
@@ -879,7 +1254,10 @@ function abrirPlaylistDoPerfil() {
     const idPlaylist = Number(idRecebido);
 
     if (!Number.isSafeInteger(idPlaylist)) {
-        alert("Não foi possível identificar essa playlist.");
+        mostrarNotificacaoMusica(
+            "Não foi possível identificar essa playlist.",
+            "erro"
+        );
         return;
     }
 
@@ -888,7 +1266,10 @@ function abrirPlaylistDoPerfil() {
     );
 
     if (!playlistEncontrada) {
-        alert("Essa playlist não foi encontrada.");
+        mostrarNotificacaoMusica(
+            "Essa playlist não foi encontrada.",
+            "erro"
+        );
         return;
     }
 
