@@ -1,0 +1,41 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/cadastro.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/comunidade.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/escrever.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/explorar.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/leitura.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/musica.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/perfil.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tds-historias.html",
+      "destination": "/index.html"
+    }
+  ]
+}
