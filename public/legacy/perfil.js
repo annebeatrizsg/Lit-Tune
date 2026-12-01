@@ -43,12 +43,22 @@ let historiasFavoritasExplorar = [];
 function carregarPerfil() {
 
     const perfilSalvo = localStorage.getItem(chavePerfil);
+    const usuarioSalvo = localStorage.getItem("litTuneUsuarioLogado");
+    let nomeUsuario = "";
+
+    if (usuarioSalvo) {
+        try {
+            nomeUsuario = JSON.parse(usuarioSalvo).nome || "";
+        } catch (erro) {
+            console.error("Erro ao carregar usuário conectado:", erro);
+        }
+    }
 
     if (perfilSalvo) {
         try {
             const perfil = JSON.parse(perfilSalvo);
 
-            nomePerfil.textContent = perfil.nome || "Meu perfil";
+            nomePerfil.textContent = perfil.nome || nomeUsuario || "Meu perfil";
 
             bioPerfil.textContent =
                 perfil.bio || "Compartilhe um pouco sobre você e seu amor por histórias.";
@@ -60,7 +70,7 @@ function carregarPerfil() {
         }
 
     } else {
-        nomePerfil.textContent = "Meu perfil";
+        nomePerfil.textContent = nomeUsuario || "Meu perfil";
         bioPerfil.textContent =
             "Compartilhe um pouco sobre você e seu amor por histórias.";
 
@@ -800,7 +810,7 @@ if (window.lucide) {
 const botaoSairConta = document.getElementById("botao-sair-conta");
 
 if (botaoSairConta) {
-    botaoSairConta.addEventListener("click", function() {
+    botaoSairConta.addEventListener("click", async function() {
 
         const confirmar = confirm("Tem certeza de que deseja sair da sua conta?");
 
@@ -808,11 +818,14 @@ if (botaoSairConta) {
             return;
         }
 
-        // Remove apenas a sessão atual
-        localStorage.removeItem("litTuneUsuarioLogado");
-
-        // Volta para a tela de login
-        window.location.href = "login.html";
+        try {
+            await window.litTuneAuth.signOut();
+            localStorage.removeItem("litTuneUsuarioLogado");
+            window.location.href = "login.html";
+        } catch (erro) {
+            console.error("Erro ao sair da conta:", erro);
+            alert(window.litTuneAuth.getAuthErrorMessage(erro));
+        }
     });
 }
 

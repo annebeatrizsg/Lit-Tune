@@ -10,7 +10,6 @@ const confirmarSenha = document.getElementById("confirmar-senha");
 
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
 
-const chaveUsuarios = "litTuneUsuarios";
 const chaveUsuarioLogado = "litTuneUsuarioLogado";
 
 
@@ -45,7 +44,7 @@ document.querySelectorAll(".mostrar-senha").forEach(botao => {
 
 /* ===== CADASTRAR USUÁRIO ===== */
 
-formularioCadastro.addEventListener("submit", function(evento) {
+formularioCadastro.addEventListener("submit", async function(evento) {
     evento.preventDefault();
 
     const nome = nomeCadastro.value.trim();
@@ -71,56 +70,36 @@ formularioCadastro.addEventListener("submit", function(evento) {
         return;
     }
 
-    // Recupera os usuários salvos
-    let usuarios = [];
-
     try {
-        usuarios = JSON.parse(localStorage.getItem(chaveUsuarios)) || [];
+        const { data, error } = await window.litTuneAuth.signUp({
+            name: nome,
+            email: email,
+            password: senha
+        });
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data.session) {
+            mostrarMensagem(
+                "Cadastro realizado! Confira seu e-mail para confirmar a conta antes de entrar.",
+                "sucesso"
+            );
+            return;
+        }
+
+        const usuarioLogado = await window.litTuneAuth.getCurrentUser();
+        localStorage.setItem(chaveUsuarioLogado, JSON.stringify(usuarioLogado));
+        mostrarMensagem("Cadastro realizado com sucesso!", "sucesso");
+
+        setTimeout(() => {
+            window.location.href = "index.html";
+        }, 1000);
     } catch (erro) {
-        mostrarMensagem("Não foi possível carregar os usuários.", "erro");
-        return;
+        console.error("Erro ao cadastrar usuário:", erro);
+        mostrarMensagem(window.litTuneAuth.getAuthErrorMessage(erro), "erro");
     }
-
-    // Verifica se o e-mail já está cadastrado
-    const emailExiste = usuarios.some(usuario => usuario.email === email);
-
-    if (emailExiste) {
-        mostrarMensagem("Esse e-mail já está cadastrado.", "erro");
-        return;
-    }
-
-    // Cria o novo usuário
-    const novoUsuario = {
-        id: Date.now(),
-        nome: nome,
-        email: email,
-        senha: senha
-    };
-
-    // Adiciona o usuário à lista
-    usuarios.push(novoUsuario);
-
-    // Salva no localStorage
-    localStorage.setItem(chaveUsuarios, JSON.stringify(usuarios));
-
-    // Mantém o usuário conectado
-    const usuarioLogado = {
-        id: novoUsuario.id,
-        nome: novoUsuario.nome,
-        email: novoUsuario.email
-    };
-
-    localStorage.setItem(
-        chaveUsuarioLogado,
-        JSON.stringify(usuarioLogado)
-    );
-
-    mostrarMensagem("Cadastro realizado com sucesso!", "sucesso");
-
-    // Vai para a página inicial
-    setTimeout(() => {
-        window.location.href = "index.html";
-    }, 1000);
 });
 
 
