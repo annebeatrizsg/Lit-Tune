@@ -87,24 +87,57 @@ function App() {
   const [page, setPage] = useState(null)
   const [error, setError] = useState('')
   const [syncError, setSyncError] = useState('')
+  const [readingProgressStatus, setReadingProgressStatus] = useState('')
 
   useEffect(() => {
     function handleSyncError(event) {
       setSyncError(event.detail?.message || 'Não foi possível sincronizar seus dados.')
+      setReadingProgressStatus('')
     }
 
     function handleSyncSuccess() {
       setSyncError('')
     }
 
+    function handleReadingProgressSyncing() {
+      setReadingProgressStatus('')
+    }
+
+    function handleReadingProgressSynced() {
+      setReadingProgressStatus('Progresso de leitura sincronizado com sua conta.')
+    }
+
     window.addEventListener('littune:data-sync-error', handleSyncError)
     window.addEventListener('littune:data-sync-success', handleSyncSuccess)
+    window.addEventListener(
+      'littune:reading-progress-syncing',
+      handleReadingProgressSyncing,
+    )
+    window.addEventListener(
+      'littune:reading-progress-synced',
+      handleReadingProgressSynced,
+    )
 
     return () => {
       window.removeEventListener('littune:data-sync-error', handleSyncError)
       window.removeEventListener('littune:data-sync-success', handleSyncSuccess)
+      window.removeEventListener(
+        'littune:reading-progress-syncing',
+        handleReadingProgressSyncing,
+      )
+      window.removeEventListener(
+        'littune:reading-progress-synced',
+        handleReadingProgressSynced,
+      )
     }
   }, [])
+
+  useEffect(() => {
+    if (!readingProgressStatus) return undefined
+
+    const timeout = window.setTimeout(() => setReadingProgressStatus(''), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [readingProgressStatus])
 
   useEffect(() => {
     if (!pages.has(pageName)) return
@@ -218,6 +251,11 @@ function App() {
             Tentar sincronizar novamente
           </button>
         </div>
+      )}
+      {readingProgressStatus && (
+        <p className="legacy-sync-status" role="status" aria-live="polite" aria-atomic="true">
+          {readingProgressStatus}
+        </p>
       )}
       <LegacyPage key={pageName} page={page} />
     </>

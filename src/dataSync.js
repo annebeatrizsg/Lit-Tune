@@ -5,6 +5,7 @@ const loggedInUserKey = 'litTuneUsuarioLogado'
 const communityPostsKey = 'litTunePublicacoes'
 const appDataKeyPattern =
   /^(litTunePerfil|historiasLitTune|litTuneFavoritos|litTuneHistoriasFavoritas|litTunePlaylists|litTunePlataformas|preferenciasLeitura|tema|progresso-historia-.+|progresso-exemplo-.+)$/
+const readingProgressKeyPattern = /^progresso-(historia|exemplo)-.+$/
 
 let activeUserId = null
 let storageSyncInstalled = false
@@ -34,10 +35,17 @@ function emitSyncSuccess() {
   window.dispatchEvent(new Event('littune:data-sync-success'))
 }
 
+function emitReadingProgressSyncEvent(eventName) {
+  window.dispatchEvent(new Event(`littune:${eventName}`))
+}
+
 function queueWrite(key, value) {
   if (!activeUserId || isHydrating || !appDataKeyPattern.test(key)) return
 
   pendingWrites.set(key, value)
+  if (readingProgressKeyPattern.test(key)) {
+    emitReadingProgressSyncEvent('reading-progress-syncing')
+  }
   flushPendingSync().catch(() => {})
 }
 
@@ -74,6 +82,9 @@ async function flushPendingSync() {
 
       if (pendingWrites.get(key) === value) {
         pendingWrites.delete(key)
+        if (value !== null && readingProgressKeyPattern.test(key)) {
+          emitReadingProgressSyncEvent('reading-progress-synced')
+        }
       }
     }
 

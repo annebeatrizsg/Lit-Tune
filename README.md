@@ -68,6 +68,12 @@ gravadas no navegador; a sessão de autenticação é gerenciada pelo SDK do
 Supabase. O botão de tema atualiza seu `aria-label` entre “Ativar modo claro” e
 “Ativar modo escuro” para comunicar a ação ao leitor de tela.
 
+O progresso de leitura também é sincronizado na tabela `user_data`, com chaves
+por história. Quando o Supabase confirma a gravação, a aplicação mostra e
+anuncia “Progresso de leitura sincronizado com sua conta” por uma região
+`aria-live`; se houver falha, o aviso de erro existente é exibido em vez de
+indicar sucesso.
+
 Na UC8, poderíamos substituir a tabela genérica `user_data` por uma tabela
 relacional específica, como `user_preferences`, com uma coluna `theme`
 restringida a `claro` ou `escuro`, chave estrangeira para a conta e políticas
