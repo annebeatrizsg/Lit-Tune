@@ -233,6 +233,21 @@ body {
     height: 19px;
 }
 
+.link-autenticacao {
+    display: block;
+    margin: -10px 0 20px auto;
+    border: 0;
+    background: transparent;
+    color: #A66E3E;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.link-autenticacao:hover {
+    text-decoration: underline;
+}
+
 
 /* ===== MENSAGENS ===== */
 

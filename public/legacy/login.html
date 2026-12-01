@@ -62,9 +62,9 @@
                 <div class="cabecalho-formulario">
                     <span class="destaque-apresentacao">SUA CONTA</span>
 
-                    <h2>Entre na sua conta</h2>
+                    <h2 id="titulo-login">Entre na sua conta</h2>
 
-                    <p>
+                    <p id="descricao-login">
                         Que bom ter você de volta!
                     </p>
                 </div>
@@ -73,7 +73,7 @@
                 <form id="formulario-login">
 
                     <!-- E-MAIL -->
-                    <div class="campo-autenticacao">
+                    <div class="campo-autenticacao" id="campo-email-login">
 
                         <label for="email-login">E-mail</label>
 
@@ -92,7 +92,7 @@
 
 
                     <!-- SENHA -->
-                    <div class="campo-autenticacao">
+                    <div class="campo-autenticacao" id="campo-senha-login">
 
                         <label for="senha-login">Senha</label>
 
@@ -118,6 +118,24 @@
 
                     </div>
 
+                    <div class="campo-autenticacao" id="campo-nova-senha-login" hidden>
+                        <label for="nova-senha-login">Nova senha</label>
+
+                        <div class="campo-com-icone">
+                            <i data-lucide="lock"></i>
+                            <input
+                                type="password"
+                                id="nova-senha-login"
+                                placeholder="Digite sua nova senha"
+                                minlength="6"
+                                autocomplete="new-password"
+                            >
+                        </div>
+                    </div>
+
+                    <button type="button" class="link-autenticacao" id="esqueci-senha-login">
+                        Esqueci minha senha
+                    </button>
 
                     <!-- MENSAGEM -->
                     <p
@@ -129,7 +147,7 @@
 
                     <!-- BOTÃO -->
                     <button type="submit" class="botao-autenticacao">
-                        Entrar na conta
+                        <span id="texto-botao-login">Entrar na conta</span>
                         <i data-lucide="arrow-right"></i>
                     </button>
 

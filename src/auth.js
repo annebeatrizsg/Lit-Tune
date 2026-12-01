@@ -3,9 +3,16 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 const isConfigured = Boolean(supabaseUrl && supabaseAnonKey)
-const supabase = isConfigured
+export const supabase = isConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null
+let lastAuthEvent = null
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((event) => {
+    lastAuthEvent = event
+  })
+}
 
 function getClient() {
   if (!supabase) {
@@ -89,8 +96,31 @@ window.litTuneAuth = {
   signIn({ email, password }) {
     return getClient().auth.signInWithPassword({ email, password })
   },
+  requestPasswordReset(email) {
+    return getClient().auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/login.html`,
+    })
+  },
+  updatePassword(password) {
+    return getClient().auth.updateUser({ password })
+  },
+  onAuthStateChange(callback) {
+    return getClient().auth.onAuthStateChange(callback)
+  },
+  isPasswordRecovery() {
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    return lastAuthEvent === 'PASSWORD_RECOVERY' || hash.get('type') === 'recovery'
+  },
   async signOut() {
+    if (window.litTuneData) {
+      await window.litTuneData.flushPendingSync()
+    }
+
     const { error } = await getClient().auth.signOut()
     if (error) throw error
+
+    if (window.litTuneData) {
+      window.litTuneData.clearLocalUserData()
+    }
   },
 }

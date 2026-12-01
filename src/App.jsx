@@ -86,6 +86,25 @@ function App() {
   const pageName = requestedPage === '/' ? 'index.html' : requestedPage
   const [page, setPage] = useState(null)
   const [error, setError] = useState('')
+  const [syncError, setSyncError] = useState('')
+
+  useEffect(() => {
+    function handleSyncError(event) {
+      setSyncError(event.detail?.message || 'Não foi possível sincronizar seus dados.')
+    }
+
+    function handleSyncSuccess() {
+      setSyncError('')
+    }
+
+    window.addEventListener('littune:data-sync-error', handleSyncError)
+    window.addEventListener('littune:data-sync-success', handleSyncSuccess)
+
+    return () => {
+      window.removeEventListener('littune:data-sync-error', handleSyncError)
+      window.removeEventListener('littune:data-sync-success', handleSyncSuccess)
+    }
+  }, [])
 
   useEffect(() => {
     if (!pages.has(pageName)) return
@@ -183,7 +202,26 @@ function App() {
     return <main className="legacy-loading">Carregando LitTune...</main>
   }
 
-  return <LegacyPage key={pageName} page={page} />
+  return (
+    <>
+      {syncError && (
+        <div className="legacy-error" role="alert">
+          <p>{syncError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              window.litTuneData.retryPendingSync().catch((syncError) => {
+                setSyncError(syncError.message)
+              })
+            }}
+          >
+            Tentar sincronizar novamente
+          </button>
+        </div>
+      )}
+      <LegacyPage key={pageName} page={page} />
+    </>
+  )
 }
 
 export default App

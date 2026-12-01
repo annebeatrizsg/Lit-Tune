@@ -3,8 +3,6 @@
    CONFIGURAÇÕES INICIAIS
 ===================================== */
 
-const chavePublicacoes = "litTunePublicacoes";
-
 const campoPublicacao = document.getElementById("texto-publicacao");
 const categoriaPublicacao = document.getElementById("categoria-publicacao");
 const botaoPublicar = document.getElementById("botao-publicar");
@@ -93,47 +91,27 @@ function obterPublicacoesIniciais() {
             data: new Date().toISOString(),
             curtidas: 0,
             curtido: false,
-            comentarios: []
+            comentarios: [],
+            isSample: true
         };
     });
 }
 
 
-/* =====================================
-   LOCAL STORAGE
-===================================== */
+let publicacoes = [];
 
-// Recupera as publicações salvas.
-function carregarPublicacoes() {
-    const dadosSalvos = localStorage.getItem(chavePublicacoes);
-
-    if (dadosSalvos) {
-        try {
-            const dados = JSON.parse(dadosSalvos);
-
-            if (Array.isArray(dados)) {
-                return dados;
-            }
-        } catch (erro) {
-            console.error("Erro ao carregar publicações:", erro);
-        }
+async function carregarPublicacoes() {
+    try {
+        const dados = await window.litTuneData.listCommunityPosts();
+        publicacoes = dados.length ? dados : obterPublicacoesIniciais();
+        mostrarPublicacoes();
+    } catch (erro) {
+        console.error("Erro ao carregar publicações da comunidade:", erro);
+        feedPublicacoes.innerHTML = "";
+        feedVazio.textContent =
+            "Não foi possível carregar a comunidade. Entre na sua conta e tente novamente.";
+        feedVazio.hidden = false;
     }
-
-    // Se for a primeira visita, usa os exemplos do HTML.
-    const iniciais = obterPublicacoesIniciais();
-
-    localStorage.setItem(chavePublicacoes, JSON.stringify(iniciais));
-
-    return iniciais;
-}
-
-
-let publicacoes = carregarPublicacoes();
-
-
-// Salva as alterações.
-function salvarPublicacoes() {
-    localStorage.setItem(chavePublicacoes, JSON.stringify(publicacoes));
 }
 
 
@@ -193,12 +171,12 @@ function mostrarPublicacoes() {
 
             <div class="acoes-publicacao">
 
-                <button class="botao-curtir ${publicacao.curtido ? "curtido" : ""}">
+                <button class="botao-curtir ${publicacao.curtido ? "curtido" : ""}" ${publicacao.isSample ? "disabled" : ""}>
                     <i data-lucide="heart"></i>
                     <span>${publicacao.curtidas || 0}</span>
                 </button>
 
-                <button class="botao-comentarios">
+                <button class="botao-comentarios" ${publicacao.isSample ? "disabled" : ""}>
                     <i data-lucide="message-circle"></i>
                     Comentar (${comentarios.length})
                 </button>
@@ -250,7 +228,7 @@ function mostrarPublicacoes() {
    CRIAR PUBLICAÇÃO
 ===================================== */
 
-function publicar() {
+async function publicar() {
 
     const texto = campoPublicacao.value.trim();
     const categoria = categoriaPublicacao.value;
@@ -261,31 +239,19 @@ function publicar() {
         return;
     }
 
-    const novaPublicacao = {
-        id: gerarId(),
-        nome: "Você",
-        avatar: "B",
-        texto: texto,
-        categoria: categoria,
-        data: new Date().toISOString(),
-        curtidas: 0,
-        curtido: false,
-        comentarios: []
-    };
-
-    // Coloca a nova publicação no início do feed.
-    publicacoes.unshift(novaPublicacao);
-
-    salvarPublicacoes();
-
-    campoPublicacao.value = "";
-
-    // Mostra a publicação recém-criada.
-    categoriaAtual = "Todos";
-
-    atualizarFiltros();
-
-    mostrarPublicacoes();
+    botaoPublicar.disabled = true;
+    try {
+        await window.litTuneData.createCommunityPost({ text: texto, category: categoria });
+        campoPublicacao.value = "";
+        categoriaAtual = "Todos";
+        atualizarFiltros();
+        await carregarPublicacoes();
+    } catch (erro) {
+        console.error("Erro ao publicar na comunidade:", erro);
+        alert("Não foi possível publicar. Verifique sua conexão e tente novamente.");
+    } finally {
+        botaoPublicar.disabled = false;
+    }
 }
 
 
@@ -329,7 +295,7 @@ filtros.forEach(filtro => {
 ===================================== */
 
 // Usamos um único evento no feed para todos os cards.
-feedPublicacoes.addEventListener("click", event => {
+feedPublicacoes.addEventListener("click", async event => {
 
     const card = event.target.closest(".publicacao");
 
@@ -350,19 +316,19 @@ feedPublicacoes.addEventListener("click", event => {
     const botaoCurtir = event.target.closest(".botao-curtir");
 
     if (botaoCurtir) {
-
-        if (publicacao.curtido) {
-            publicacao.curtidas--;
-            publicacao.curtido = false;
-        } else {
-            publicacao.curtidas++;
-            publicacao.curtido = true;
+        botaoCurtir.disabled = true;
+        try {
+            await window.litTuneData.toggleCommunityLike({
+                postId: id,
+                liked: publicacao.curtido
+            });
+            await carregarPublicacoes();
+        } catch (erro) {
+            console.error("Erro ao atualizar curtida:", erro);
+            alert("Não foi possível atualizar a curtida. Tente novamente.");
+        } finally {
+            botaoCurtir.disabled = false;
         }
-
-        salvarPublicacoes();
-
-        mostrarPublicacoes();
-
         return;
     }
 
@@ -384,9 +350,7 @@ feedPublicacoes.addEventListener("click", event => {
     const botaoEnviar = event.target.closest(".enviar-comentario");
 
     if (botaoEnviar) {
-
         const campo = card.querySelector(".texto-comentario");
-
         const texto = campo.value.trim();
 
         if (texto === "") {
@@ -394,25 +358,20 @@ feedPublicacoes.addEventListener("click", event => {
             return;
         }
 
-        publicacao.comentarios.push({
-            nome: "Você",
-            texto: texto,
-            data: new Date().toISOString()
-        });
-
-        salvarPublicacoes();
-
-        mostrarPublicacoes();
-
-        // Mantém a área de comentários aberta.
-        const novoCard = feedPublicacoes.querySelector(
-            `[data-id="${id}"]`
-        );
-
-        if (novoCard) {
-            novoCard.querySelector(".area-comentarios").hidden = false;
+        botaoEnviar.disabled = true;
+        try {
+            await window.litTuneData.addCommunityComment({ postId: id, text: texto });
+            await carregarPublicacoes();
+            const novoCard = feedPublicacoes.querySelector(`[data-id="${id}"]`);
+            if (novoCard) {
+                novoCard.querySelector(".area-comentarios").hidden = false;
+            }
+        } catch (erro) {
+            console.error("Erro ao enviar comentário:", erro);
+            alert("Não foi possível enviar o comentário. Tente novamente.");
+        } finally {
+            botaoEnviar.disabled = false;
         }
-
     }
 
 });
@@ -489,6 +448,6 @@ if (botaoTema) {
    INICIALIZAÇÃO
 ===================================== */
 
-mostrarPublicacoes();
+carregarPublicacoes();
 
 atualizarTema();
