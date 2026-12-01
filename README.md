@@ -50,3 +50,25 @@ da Comunidade são compartilhados entre usuários autenticados.
 5. Em **Authentication → URL Configuration** no Supabase, defina `https://lit-tune.vercel.app` como Site URL e adicione `https://lit-tune.vercel.app/login.html` às Redirect URLs. Para desenvolvimento local, adicione também `http://localhost:5173/login.html` às Redirect URLs.
 
 Não use a chave `service_role` no frontend ou na Vercel. As variáveis `VITE_*` são incluídas no código enviado ao navegador; somente a chave pública do Supabase deve ser usada. O Row Level Security limita os dados pessoais à própria conta. Na primeira entrada após a atualização do esquema, dados locais associados à conta atual são importados automaticamente; dados associados a outra conta não são misturados.
+
+## Dados
+
+### Funcionalidade demonstrada: preferência de tema
+
+O LitTune guarda a preferência de tema claro/escuro pelo **Caminho B**, no
+Supabase, na tabela `user_data`, com a chave `tema` associada ao ID da conta.
+Ao abrir o projeto, a aplicação busca essa preferência pela API e carrega a
+tela com o tema salvo. A alteração é enviada ao banco e continua disponível
+depois de atualizar a página, fechar o navegador ou entrar na mesma conta em
+outro dispositivo. O `localStorage` é usado como cache para compatibilidade
+com as páginas existentes, não como armazenamento definitivo.
+
+O tema não é dado sensível. Senhas e a chave privada `service_role` não são
+gravadas no navegador; a sessão de autenticação é gerenciada pelo SDK do
+Supabase. O botão de tema atualiza seu `aria-label` entre “Ativar modo claro” e
+“Ativar modo escuro” para comunicar a ação ao leitor de tela.
+
+Na UC8, poderíamos substituir a tabela genérica `user_data` por uma tabela
+relacional específica, como `user_preferences`, com uma coluna `theme`
+restringida a `claro` ou `escuro`, chave estrangeira para a conta e políticas
+RLS próprias. Assim, o banco validaria o formato da preferência diretamente.
