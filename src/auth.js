@@ -80,7 +80,10 @@ window.litTuneAuth = {
     return getClient().auth.signUp({
       email,
       password,
-      options: { data: { name } },
+      options: {
+        data: { name },
+        emailRedirectTo: `${window.location.origin}/login.html`,
+      },
     })
   },
   signIn({ email, password }) {

@@ -45,6 +45,6 @@ O cadastro, login e perfil básico usam Supabase Auth e a tabela `profiles`.
 2. No SQL Editor do projeto, execute o conteúdo de [`supabase/schema.sql`](./supabase/schema.sql).
 3. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a URL e a chave pública (publishable/anon) do projeto.
 4. Configure essas mesmas variáveis em **Vercel → Project Settings → Environment Variables** e faça um novo deploy.
-5. Em **Authentication → URL Configuration** no Supabase, defina o endereço publicado do LitTune como Site URL. Em desenvolvimento, adicione também `http://localhost:5173` às Redirect URLs.
+5. Em **Authentication → URL Configuration** no Supabase, defina `https://lit-tune.vercel.app` como Site URL e adicione `https://lit-tune.vercel.app/login.html` às Redirect URLs. Para desenvolvimento local, adicione também `http://localhost:5173/login.html` às Redirect URLs.
 
 Não use a chave `service_role` no frontend ou na Vercel. As variáveis `VITE_*` são incluídas no código enviado ao navegador; somente a chave pública do Supabase deve ser usada. A tabela de perfis aplica Row Level Security para que cada usuário leia apenas o próprio perfil. Histórias, publicações e demais dados ainda permanecem locais nesta etapa.
